@@ -25,7 +25,7 @@ To create an invitation from the server (including for the first administrator),
 node scripts/create-host-invite.js host@example.com
 ```
 
-Run the command with the same `DATABASE_PATH` as the server. It prints a code once; send it through a trusted private channel. Issuing another code for the same address invalidates the previous one. Registration must be open for the code to be used. The app does not provide password resets.
+Run the command with the same `DATABASE_PATH` as the server. It prints a code once; send it through a trusted private channel. Issuing another code for the same address invalidates the previous one. Registration must be open for the code to be used. Forgotten passwords are reset with a one-time code from a site administrator (see Site management); the app does not send email. If no signed-in administrator can issue one, run `node scripts/create-password-reset.js host@example.com` on the server (with the same `DATABASE_PATH`) to print a code that expires in 24 hours.
 
 Accounts, invitations, site settings, and sign-in sessions are stored in `data/going-once.sqlite` by default. Set `DATABASE_PATH` to use another SQLite file and keep that file on persistent storage when deploying. Serve the app over HTTPS in production; production session cookies are marked secure. If a host leaves, an invited host in the room can take over; otherwise the room closes so anonymous guests do not gain host controls.
 
@@ -61,6 +61,7 @@ Because email ownership is not verified by the app, register the account before 
 
 - Show or hide a text-only site-wide announcement; open pages refresh it within 15 seconds.
 - Invite email addresses with a code, generate replacement codes, re-enable accounts, or disable access. Share displayed codes privately; they are shown only when generated. Disabling an invitation invalidates its code. Disabling an existing account immediately invalidates its sessions and host controls; the account and its saved history remain available if re-enabled. Guests can still participate anonymously. The configured administrator cannot disable their own access.
+- Generate a password reset code for a registered account. The code can be used once within 24 hours; using it signs out the account everywhere. Hosts reset their password from **Forgot password?** on the sign-in form.
 - Open or close new host registration without affecting existing logins.
 - Enable maintenance mode to block new room creation and joins for non-administrators. Connected players can continue an auction, and existing players can reconnect with their saved room credentials. Administrators may create and join rooms while maintenance is enabled.
 - View registered-host, active-room, connected-player, and saved-lot counts. Room and player counts are for the running server instance.

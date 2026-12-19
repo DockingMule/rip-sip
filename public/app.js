@@ -182,31 +182,53 @@ entryForm.addEventListener('submit', (event) => {
 function setAuthMode(nextMode) {
   authMode = nextMode;
   const registering = authMode === 'register';
-  $('#auth-login-mode').classList.toggle('active', !registering);
+  const resetting = authMode === 'reset';
+  const newPassword = registering || resetting;
+  $('#auth-login-mode').classList.toggle('active', authMode === 'login');
   $('#auth-register-mode').classList.toggle('active', registering);
-  $('#auth-password').autocomplete = registering ? 'new-password' : 'current-password';
-  $('#auth-password').minLength = registering ? 12 : 0;
+  $('#auth-password').autocomplete = newPassword ? 'new-password' : 'current-password';
+  $('#auth-password').minLength = newPassword ? 12 : 0;
   $('#auth-invite-wrap').hidden = !registering;
   $('#auth-invite-code').required = registering;
   if (!registering) $('#auth-invite-code').value = '';
-  $('#auth-submit').firstChild.textContent = registering ? 'Create invited account ' : 'Sign in ';
+  $('#auth-reset-wrap').hidden = !resetting;
+  $('#auth-reset-code').required = resetting;
+  if (!resetting) $('#auth-reset-code').value = '';
+  $('#auth-forgot').hidden = resetting;
+  $('#auth-submit').firstChild.textContent = { login: 'Sign in ', register: 'Create invited account ', reset: 'Reset password ' }[authMode];
   errorAt('#auth-error');
 }
 
 $('#auth-login-mode').addEventListener('click', () => setAuthMode('login'));
 $('#auth-register-mode').addEventListener('click', () => setAuthMode('register'));
+$('#auth-forgot').addEventListener('click', () => setAuthMode('reset'));
 
 authForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = $('#auth-submit');
   button.disabled = true;
   errorAt('#auth-error');
+  const email = $('#auth-email').value.trim();
   try {
+    if (authMode === 'reset') {
+      const response = await fetch('/api/auth/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: $('#auth-password').value, resetCode: $('#auth-reset-code').value.trim() })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) return errorAt('#auth-error', result.error || 'Could not reset your password. Please try again.');
+      setAuthMode('login');
+      authForm.reset();
+      $('#auth-email').value = email;
+      errorAt('#auth-error', 'Password reset. Sign in with your new password.');
+      return;
+    }
     const response = await fetch(`/api/auth/${authMode}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: $('#auth-email').value.trim(),
+        email,
         password: $('#auth-password').value,
         ...(authMode === 'register' ? { invitationCode: $('#auth-invite-code').value.trim() } : {})
       })
