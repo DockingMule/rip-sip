@@ -580,6 +580,35 @@ function setRoundTimer(room, seconds) {
   room.timer = setTimeout(() => finishRound(room), seconds * 1000);
 }
 
+// Returns a live auction to the state before round:start: same item, no bids, players kept.
+function restartAuction(room) {
+  clearTimeout(room.timer);
+  room.round -= 1;
+  room.roundHostAccountId = null;
+  room.phase = 'ready';
+  room.endsAt = null;
+  room.bid = room.lot.startingBid;
+  room.leaderId = null;
+  room.leaderName = null;
+}
+
+// Undoes a finished sale so the host can run the same item again: the result, the saved lot record, and the win are removed.
+function reopenLot(room) {
+  const result = room.history.shift();
+  const winner = room.players.get(room.leaderId);
+  if (winner && result?.winner) winner.wins = Math.max(0, winner.wins - 1);
+  if (room.roundHostAccountId) {
+    database.prepare('DELETE FROM host_lots WHERE room_id = ? AND round = ? AND account_id = ?').run(room.id, room.round, room.roundHostAccountId);
+  }
+  room.round -= 1;
+  room.roundHostAccountId = null;
+  room.phase = 'ready';
+  room.endsAt = null;
+  room.bid = room.lot.startingBid;
+  room.leaderId = null;
+  room.leaderName = null;
+}
+
 function finishRound(room) {
   if (room.phase !== 'live') return;
   clearTimeout(room.timer);
@@ -700,7 +729,11 @@ io.on('connection', (socket) => {
 
   socket.on('room:join', ({ name, code, playerId, rejoinToken } = {}, callback) => {
     code = typeof code === 'string' ? code.trim().toUpperCase() : '';
-    const room = rooms.get(code);
+    let room = rooms.get(code);
+    // A valid identity can reconnect after the room code changed; kicked players no longer have a record to match.
+    if (!room && typeof playerId === 'string' && typeof rejoinToken === 'string') {
+      room = [...rooms.values()].find((candidate) => candidate.players.get(playerId)?.rejoinToken === rejoinToken);
+    }
     if (!room) return respond(callback, 'Room not found. Check the code and try again.');
     if (socket.data.code) return respond(callback, 'Leave your current room first.');
     const existing = typeof playerId === 'string' && room.players.get(playerId);
@@ -713,7 +746,7 @@ io.on('connection', (socket) => {
       if (existing.id === room.hostId && (socket.data.accountId !== room.hostAccountId || !socketIsAuthenticated(socket))) return respond(callback, 'Sign in with the host account to reconnect to this room.');
       if (existing.socketId && existing.socketId !== socket.id) io.sockets.sockets.get(existing.socketId)?.disconnect(true);
       attach(room, existing);
-      return respond(callback, null, { code, playerId: existing.id, rejoinToken: existing.rejoinToken });
+      return respond(callback, null, { code: room.code, playerId: existing.id, rejoinToken: existing.rejoinToken });
     }
     name = validName(name);
     if (!name) return respond(callback, 'Enter your name to join.');
@@ -722,7 +755,7 @@ io.on('connection', (socket) => {
     const player = { id: crypto.randomUUID(), name, connected: true, wins: 0, rejoinToken: crypto.randomBytes(32).toString('hex') };
     room.players.set(player.id, player);
     attach(room, player);
-    respond(callback, null, { code, playerId: player.id, rejoinToken: player.rejoinToken });
+    respond(callback, null, { code: room.code, playerId: player.id, rejoinToken: player.rejoinToken });
   });
 
   socket.on('image:upload', ({ data } = {}, callback) => {
@@ -787,6 +820,46 @@ io.on('connection', (socket) => {
     if (room.phase !== 'live') return respond(callback, 'There is no live auction to end.');
     finishRound(room);
     respond(callback);
+  });
+
+  socket.on('round:restart', (callback) => {
+    const room = getRoom();
+    if (!room || socket.data.playerId !== room.hostId || room.hostAccountId !== socket.data.accountId || !socketIsAuthenticated(socket)) return respond(callback, 'Only the signed-in host can restart an auction.');
+    if (room.phase === 'result') {
+      reopenLot(room);
+    } else if (room.phase === 'live') {
+      restartAuction(room);
+    } else {
+      return respond(callback, 'There is no live auction to restart.');
+    }
+    publish(room);
+    respond(callback);
+  });
+
+  socket.on('room:regenerate-code', (callback) => {
+    const room = getRoom();
+    if (!room || socket.data.playerId !== room.hostId || room.hostAccountId !== socket.data.accountId || !socketIsAuthenticated(socket)) return respond(callback, 'Only the signed-in host can change the room code.');
+    const oldCode = room.code;
+    const newCode = makeCode();
+    rooms.delete(oldCode);
+    room.code = newCode;
+    rooms.set(newCode, room);
+    for (const candidate of io.sockets.sockets.values()) {
+      if (candidate.data.code !== oldCode) continue;
+      candidate.leave(oldCode);
+      candidate.join(newCode);
+      candidate.data.code = newCode;
+    }
+    // Image URLs embed the room code, so rename them to keep current and saved lots displaying.
+    const oldPrefix = `/api/images/${oldCode}/`;
+    const newPrefix = `/api/images/${newCode}/`;
+    const renamed = (url) => (typeof url === 'string' && url.startsWith(oldPrefix) ? newPrefix + url.slice(oldPrefix.length) : url);
+    room.images = new Map([...room.images].map(([url, image]) => [renamed(url), image]));
+    if (room.lot) room.lot.image = renamed(room.lot.image);
+    for (const entry of room.history) entry.lot.image = renamed(entry.lot.image);
+    database.prepare('UPDATE host_lots SET room_code = ?, image = replace(image, ?, ?) WHERE room_id = ?').run(newCode, oldPrefix, newPrefix, room.id);
+    publish(room);
+    respond(callback, null, { code: newCode });
   });
 
   socket.on('bid:place', ({ amount } = {}, callback) => {
@@ -857,6 +930,25 @@ io.on('connection', (socket) => {
       }
       publish(room);
     }
+    respond(callback);
+  });
+
+  socket.on('player:kick', ({ playerId } = {}, callback) => {
+    const room = getRoom();
+    if (!room || socket.data.playerId !== room.hostId || room.hostAccountId !== socket.data.accountId || !socketIsAuthenticated(socket)) return respond(callback, 'Only the signed-in host can remove players.');
+    const player = room.players.get(playerId);
+    if (!player) return respond(callback, 'That player is no longer in the room.');
+    if (player.id === room.hostId) return respond(callback, 'Leave the room instead of removing yourself.');
+    room.players.delete(player.id);
+    if (room.phase === 'live') restartAuction(room);
+    const kickedSocket = player.socketId && io.sockets.sockets.get(player.socketId);
+    if (kickedSocket && kickedSocket.data.playerId === player.id) {
+      kickedSocket.emit('room:kicked');
+      kickedSocket.leave(room.code);
+      delete kickedSocket.data.code;
+      delete kickedSocket.data.playerId;
+    }
+    publish(room);
     respond(callback);
   });
 

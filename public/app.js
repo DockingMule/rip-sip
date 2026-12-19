@@ -144,8 +144,15 @@ socket.on('room:closed', () => {
   resetRoom();
   errorAt('#entry-error', 'The host closed the room because no invited host was available to take over.');
 });
+socket.on('room:kicked', () => {
+  resetRoom();
+  errorAt('#entry-error', 'The host removed you from the room.');
+});
 socket.on('room:update', (data) => {
   const previous = room;
+  if (identity && identity.code !== data.code && data.players.some((player) => player.id === identity.playerId)) {
+    saveIdentity({ code: data.code, playerId: identity.playerId, rejoinToken: identity.rejoinToken });
+  }
   room = data;
   render();
   announceChanges(previous, data);
@@ -332,6 +339,25 @@ $('#end-button').addEventListener('click', () => {
   errorAt('#end-error');
   socket.emit('round:end', (response) => {
     if (response.error) errorAt('#end-error', response.error);
+  });
+});
+
+$('#restart-button').addEventListener('click', () => {
+  errorAt('#restart-error');
+  const message = room.phase === 'result'
+    ? 'Reopen this lot? The sale is cancelled, the winner is removed from this lot, and the item goes back to ready.'
+    : 'Restart this auction? All bids will be cleared and the item will go back to ready. Players stay in the room.';
+  if (!window.confirm(message)) return;
+  socket.emit('round:restart', (response) => {
+    if (response.error) errorAt('#restart-error', response.error);
+  });
+});
+
+$('#regenerate-code').addEventListener('click', () => {
+  errorAt('#code-error');
+  if (!window.confirm('Change the room code? Everyone already in the room stays. The old code stops working, so anyone you want to keep out cannot rejoin with it.')) return;
+  socket.emit('room:regenerate-code', (response) => {
+    if (response.error) errorAt('#code-error', response.error);
   });
 });
 
@@ -558,7 +584,23 @@ function renderPlayers() {
     const status = element('span', `player-status${player.connected ? '' : ' away'}`);
     status.title = player.connected ? 'Online' : 'Away';
     row.append(avatar, info, status);
+    if (room.hostId === identity.playerId && player.id !== room.hostId) {
+      const kick = element('button', 'player-kick', 'Kick');
+      kick.type = 'button';
+      kick.setAttribute('aria-label', `Kick ${player.name} from the room`);
+      kick.addEventListener('click', () => kickPlayer(player));
+      row.append(kick);
+    }
     list.append(row);
+  });
+}
+
+function kickPlayer(player) {
+  const restartNote = room.phase === 'live' ? ' The auction will restart and all bids will be cleared.' : '';
+  if (!window.confirm(`Kick ${player.name} from the room? They can rejoin with the room code.${restartNote}`)) return;
+  socket.timeout(5000).emit('player:kick', { playerId: player.id }, (error, response) => {
+    if (error) return window.alert('Could not remove that player. Please try again.');
+    if (response.error) window.alert(response.error);
   });
 }
 
@@ -712,6 +754,7 @@ $('#result-dialog').addEventListener('close', () => {
 function showResult() {
   const dialog = $('#result-dialog');
   if (room.phase !== 'result') {
+    lastResult = null;
     if (dialog.open) dialog.close();
     return;
   }
@@ -757,11 +800,14 @@ function render() {
   welcome.hidden = true;
   game.hidden = false;
   $('#display-code').textContent = room.code;
+  $('#regenerate-code').hidden = !host;
   $('#display-auction-name').textContent = room.auctionName;
   $('#host-panel').hidden = !host || room.phase === 'live' || (room.phase === 'ready' && !editingLot);
   $('#ready-host-actions').hidden = !host || room.phase !== 'ready' || editingLot;
   $('#ready-note').hidden = room.phase !== 'ready' || host;
-  $('#live-host-actions').hidden = !host || room.phase !== 'live';
+  $('#live-host-actions').hidden = !host || (room.phase !== 'live' && room.phase !== 'result');
+  $('#end-button').hidden = room.phase !== 'live';
+  $('#restart-label').textContent = room.phase === 'result' ? 'Restart this lot' : 'Restart auction';
   $('#host-heading').textContent = room.phase === 'ready' ? 'Edit the item' : room.phase === 'result' ? 'Ready for another?' : 'Put something up for bid';
   $('#lobby-message').textContent = host ? 'Get your friends in the room, then put the first item up for bid.' : 'Your host is getting the first item ready. Grab your friends and settle in.';
   $('#lobby-view').hidden = room.phase !== 'lobby';
