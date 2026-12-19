@@ -1,0 +1,157 @@
+/* Hobby Social theme: dark navy surfaces with a lime accent. Loaded after the other stylesheets. */
+:root {
+  --ink: #eef3ff;
+  --muted: #8f9cc2;
+  --paper: #080e1d;
+  --panel: #101b34;
+  --panel-2: #0b1528;
+  --line: #23325a;
+  --green: #b6f23a;
+  --green-hover: #a2dc27;
+  --dark: #16274d;
+  --orange: #ff8a5c;
+}
+
+body {
+  background: radial-gradient(900px 480px at 85% -10%, rgba(59, 108, 255, .22), transparent 60%), var(--paper);
+  color: var(--ink);
+}
+
+h1, .game-heading h1, .welcome h1 { font-style: italic; font-weight: 700; }
+.welcome h1 em, .game-heading h1 em, .host-page-heading h1 em { color: var(--green); font-style: italic; }
+
+.topbar { background: rgba(8, 14, 29, .9); border-bottom-color: var(--line); }
+.brand { color: var(--ink); font-style: italic; font-weight: 700; }
+.brand-mark { background: var(--green); color: #0a1020; }
+.brand-dot { color: var(--green); }
+.connection, .edition, .eyebrow, .section-number, .small-label, .welcome-foot, .room-code-wrap > span, .room-code-wrap small, .footer { color: var(--muted); }
+.eyebrow-dot, .status-dot { background: var(--green); }
+.topbar-divider { background: var(--line); }
+.welcome-description, .host-page-heading p, .host-profile-hint, .field-help, .host-email, .lots-empty, .auction-history-heading p, .auction-history td, .auction-history th { color: var(--muted); }
+.welcome-foot strong { color: var(--ink); }
+
+.tabs, .section-heading, .footer { border-color: var(--line); }
+.section-heading { border-top-color: var(--muted); }
+.tab { color: var(--muted); }
+.tab.active { color: var(--ink); }
+.tab.active:after { background: var(--green); }
+label { color: #c9d3ee; }
+label span { color: var(--muted); }
+
+input, .auto-end-times select, .stock-button, .bid-input-wrap, .image-upload::file-selector-button, .avatar-file, .host-profile-link, .avatar-preview {
+  background: var(--panel-2);
+  border-color: var(--line);
+  color: var(--ink);
+}
+input::placeholder { color: #5f6c90; }
+.image-upload::file-selector-button { background: var(--green); color: #0a1020; }
+.stock-button::after { border-color: var(--muted); }
+.stock-list { background: var(--panel); border-color: var(--line); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
+.stock-list li.active { background: #1b2c52; }
+.stock-list li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--green); }
+
+.primary, .button.primary { background: var(--green); color: #0a1020; }
+.primary:hover { background: var(--green-hover); }
+.dark { background: #1d2e55; color: #fff; }
+.dark:hover { background: #2a4074; }
+.form-error { color: #ff8e7a; }
+.welcome-foot .avatar-stack span { border-color: var(--paper); }
+
+.welcome-visual { background: #0a1224; }
+.hero-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.welcome-visual:after { background: linear-gradient(transparent 45%, rgba(8, 14, 29, .85)); }
+.visual-tag { background: var(--green); color: #0a1020; }
+.visual-tag span, .footer-star { color: #0a1020; }
+.footer-star { color: var(--green); }
+.visual-caption span { color: var(--green); }
+
+.phase-pill { background: #1a2a4d; color: #a9b8dc; }
+.phase-pill span { background: var(--green); }
+.phase-pill.live { background: rgba(255, 138, 92, .16); color: #ffa27f; }
+.phase-pill.live span { background: var(--orange); }
+.lobby-view, .auction-view, .host-panel, .host-settings-panel, .host-lots-panel, .result-dialog { background: var(--panel); color: var(--ink); }
+.auction-view, .lobby-view { border-color: var(--line); }
+.lobby-icon { border-color: #2f4a7f; color: var(--green); }
+.lobby-line { background: var(--line); }
+.lot-image-wrap { background: var(--panel-2); }
+.image-placeholder { color: #6e7fae; background: repeating-linear-gradient(45deg, #101b34, #101b34 12px, #0c1629 12px, #0c1629 24px); }
+.lot-badge, .timer { background: var(--panel-2); color: var(--ink); }
+.timer { color: #ff9d7e; }
+.asterisk { color: var(--green); }
+.bid-area, .players-panel, .history-panel, .auction-history { border-top-color: var(--line); }
+.bid-value, .balance-value small { color: var(--ink); }
+.result-message { background: rgba(182, 242, 58, .12); color: var(--green); }
+.balance-panel { background: linear-gradient(135deg, #1b3a9a, #0f1d40); }
+.balance-value { color: var(--green); }
+.balance-icon { border-color: #3d5a9a; color: #c3d6ff; }
+.sidebar-note { background: #14264a; }
+.sidebar-note span { color: var(--green); }
+.sidebar-note svg { color: var(--muted); }
+.player-row, .history-item, .auction-history tbody tr { border-bottom-color: var(--line); border-top-color: var(--line); }
+.player-name, .auction-history td:first-child { color: var(--ink); }
+.player-avatar { background: #1d2f57; color: #c7d6ff; }
+.player-row:nth-child(3n+2) .player-avatar { background: #2f2a4f; color: #d6c8ff; }
+.player-row:nth-child(3n) .player-avatar { background: #23423a; color: #b8f5d0; }
+.player-status { background: var(--green); }
+.player-status.away { background: #4a5575; }
+.leave-button, .host-signout, .text-button, .host-back-link { color: var(--muted); }
+.host-back-link:hover, .host-profile-hint a { color: var(--green); }
+.host-profile-avatar, .avatar-preview { color: #c7d6ff; }
+.host-profile-link { background: var(--panel-2); }
+.host-profile-link.active { border-color: var(--green); }
+.inline-status { color: var(--green); }
+.result-dialog { border: 1px solid var(--line); }
+.result-dialog-icon { background: var(--green); color: #0a1020; }
+.bid-banner { background: var(--green); color: #0a1020; }
+.site-notice { background: #1d2a4d; color: var(--ink); border-bottom: 1px solid var(--line); }
+
+/* Native and custom dropdowns: keep text readable on dark surfaces. */
+:root { color-scheme: dark; }
+select, option { background-color: var(--panel-2); color: var(--ink); }
+select { border: 1px solid var(--line); border-radius: 3px; }
+.auto-end-times select, .auto-end-times select option { background-color: var(--panel-2); color: var(--ink); }
+.stock-button { background: var(--panel-2); border-color: var(--line); color: var(--ink); }
+.stock-button::after { border-right-color: var(--muted); border-bottom-color: var(--muted); }
+.stock-thumb.none { background: repeating-linear-gradient(45deg, #101b34, #101b34 6px, #0c1629 6px, #0c1629 12px); }
+.stock-list { background: var(--panel); border-color: var(--line); }
+.stock-list li { color: var(--ink); }
+.stock-list li.active { background: #1b2c52; }
+.stock-list li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--green); }
+.image-upload { color: var(--muted); }
+.avatar-file { background: var(--panel-2); color: var(--muted); }
+.auto-end-option, .auto-end-option span { color: var(--ink); }
+
+/* Secondary text: replace the hardcoded olive grays with a brighter blue-gray that reads on navy. */
+.eyebrow, .section-number, .small-label, .lobby-view .small-label, .lobby-view p, .lobby-bottom,
+.lot-title-row .small-label, .lot-title-row p, .bid-area .small-label, .bid-area p, .balance-panel .small-label,
+.balance-caption, .balance-value small, .bid-value small, .welcome-description, .host-page-heading p,
+.host-profile-hint, .host-email, .field-help, .lots-empty, .auction-history-heading p, .auction-history th,
+.auction-history td, .history-item small, .empty-history, .player-role, .room-code-wrap > span,
+.room-code-wrap small, .host-actions > span, .edition, .connection, .welcome-foot, .footer,
+.visual-top, .host-back-link, .leave-button, .text-button, .host-signout, .inline-status, .sidebar-note svg,
+.sidebar-title h2 span, .panel-title svg, .sidebar-title > svg {
+  color: #b9c5e6;
+}
+.sidebar-note span { color: var(--green); }
+
+/* Result dialogs (win/lose/leave): dark panels with lime and gold accents instead of the cream gradient. */
+.result-dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(0, 0, 0, .6); }
+.result-dialog p { color: #b9c5e6; }
+.result-dialog .button.dark { background: linear-gradient(100deg, #b6f23a 0%, #e4ff7a 50%, #b6f23a 100%); background-size: 200% 100%; color: #0a1020; box-shadow: 0 10px 28px rgba(182, 242, 58, .4), inset 0 1px 0 rgba(255, 255, 255, .5); transition: transform .15s ease, box-shadow .15s ease, background-position .4s ease; }
+.result-dialog .button.dark:hover { background-position: 100% 0; transform: translateY(-2px); box-shadow: 0 14px 34px rgba(182, 242, 58, .55), inset 0 1px 0 rgba(255, 255, 255, .5); }
+.result-dialog .button.dark:focus-visible { outline: 3px solid #ffe066; outline-offset: 3px; }
+.result-dialog[data-outcome="win"] { background: linear-gradient(160deg, #1b3a9a33, var(--panel) 55%, #1d3a2a); box-shadow: 0 0 0 2px var(--green), 0 0 60px rgba(182, 242, 58, .28); }
+.result-dialog[data-outcome="win"] .result-dialog-icon { background: var(--green); color: #0a1020; }
+.result-dialog[data-outcome="win"] h2 { background: linear-gradient(90deg, #b6f23a, #ffe066, #b6f23a); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.result-dialog[data-outcome="lose"] { background: var(--panel-2); color: var(--ink); }
+.result-dialog[data-outcome="lose"] h2 { color: #c3cdea; }
+.result-dialog[data-outcome="lose"] p { color: #9aa8cb; }
+
+/* Host auction history actions: lime download, outlined coral delete. */
+.auction-history-actions .auction-download { background: transparent; color: var(--green); box-shadow: inset 0 0 0 1px rgba(182, 242, 58, .55); }
+.auction-history-actions .auction-download:hover { background: rgba(182, 242, 58, .12); }
+.auction-history-actions .auction-delete { background: transparent; color: #ff9d7e; box-shadow: inset 0 0 0 1px rgba(255, 138, 92, .5); }
+.auction-history-actions .auction-delete:hover { background: rgba(255, 138, 92, .12); }
+.auction-history-actions .button:focus-visible { outline: 3px solid #ffe066; outline-offset: 3px; }
+
+

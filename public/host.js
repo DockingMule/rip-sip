@@ -270,3 +270,4 @@ $('#host-signout').addEventListener('click', async () => {
 });
 
 loadPage();
+globalThis.lucide?.createIcons();

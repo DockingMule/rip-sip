@@ -113,9 +113,14 @@
       ['Connected players', stats.connectedPlayers],
       ['Saved lots', stats.savedLots]
     ]) {
-      const line = document.createElement('div');
-      line.textContent = `${label}: ${value}`;
-      statsElement.append(line);
+      const tile = document.createElement('div');
+      tile.className = 'admin-stat';
+      const number = document.createElement('strong');
+      number.textContent = value;
+      const name = document.createElement('span');
+      name.textContent = label;
+      tile.append(number, name);
+      statsElement.append(tile);
     }
   }
 
