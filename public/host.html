@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f5f0">
-  <title>Host preferences | Going Once</title>
+  <meta name="theme-color" content="#080e1d">
+  <title>Host preferences | Hobby Social</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,29 +17,41 @@
     .auction-history-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
     .auction-delete { background: #e8dfda; color: #914e3e; }
     .auction-delete:hover { background: #ded0c9; }
-    .admin-panel { margin-top: 28px; padding: 24px; background: #edeee7; }
-    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px; }
-    .admin-panel h2 { font: 600 22px var(--display); margin: 7px 0 24px; }
-    .admin-panel h3 { font: 600 16px var(--display); margin: 0 0 15px; }
-    .admin-panel textarea { width: 100%; min-height: 100px; resize: vertical; font: inherit; padding: 12px; border: 1px solid #dddfd7; }
-    .admin-panel .admin-option { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0; font-size: 12px; line-height: 1.5; letter-spacing: 0; }
-    .admin-panel .admin-option input { width: 16px; height: 16px; flex: none; margin: 1px 0 0; }
-    .admin-panel .button { margin-top: 10px; min-height: 40px; }
-    .admin-users { list-style: none; padding: 0; }
-    .admin-users li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #d5d9cf; padding: 10px 0; overflow-wrap: anywhere; }
-    .admin-users small { display: block; color: #737b6e; margin-top: 4px; }
-    .admin-users button { flex: none; }
-    .admin-stats { line-height: 1.8; color: #5f6b5b; }
+    .admin-panel { margin-top: 28px; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--green); box-shadow: 0 18px 48px rgba(0, 0, 0, .35); }
+    .admin-panel h2 { font: 600 26px var(--display); color: var(--ink); margin: 8px 0 24px; }
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+    .admin-grid > * { padding: 20px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+    .admin-panel h3 { font: 600 17px var(--display); color: var(--ink); margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .admin-panel textarea { width: 100%; min-height: 100px; resize: vertical; font: inherit; padding: 12px; box-sizing: border-box; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 3px; }
+    .admin-panel textarea::placeholder { color: #5f6c90; }
+    .admin-panel .admin-option { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0; font-size: 12px; line-height: 1.5; letter-spacing: 0; color: #c9d3ee; }
+    .admin-panel .admin-option input { width: 16px; height: 16px; flex: none; margin: 1px 0 0; accent-color: var(--green); }
+    .admin-panel .button { margin-top: 12px; min-height: 40px; }
+    .admin-panel .button.auction-download { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+    .admin-panel .button.auction-download:hover { background: var(--dark); }
+    .admin-users { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .admin-users li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; overflow-wrap: anywhere; }
+    .admin-users strong { color: var(--ink); font-weight: 600; }
+    .admin-users small { display: block; color: var(--muted); margin-top: 4px; font-size: 12px; }
+    .admin-users li > div:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
+    .admin-users .button { flex: none; margin-top: 0; min-height: 34px; padding: 0 12px; font-size: 12px; }
+    .admin-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .admin-stat { padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
+    .admin-stat strong { display: block; font: 600 26px var(--display); color: var(--green); }
+    .admin-stat span { font-size: 12px; color: var(--muted); }
+    #admin-invite-result { margin-top: 12px; padding: 14px; background: var(--paper); border-left: 3px solid var(--green); border-radius: 3px; }
+    #admin-invite-result input { margin-top: 0; }
   </style>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
   <script src="/site.js" defer></script>
   <script src="/host.js" defer></script>
   <script src="/admin.js" defer></script>
+  <link rel="stylesheet" href="/theme.css">
 </head>
 <body>
   <div id="site-notice" class="site-notice" role="status" aria-live="polite" hidden></div>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="Going Once home"><span class="brand-mark"><i data-lucide="gavel"></i></span><span>going<span class="brand-dot">.</span>once</span></a>
+    <a class="brand" href="/" aria-label="Hobby Social home"><span class="brand-mark"><i data-lucide="gavel"></i></span><span>hobby<span class="brand-dot">.</span>social</span></a>
     <div class="topbar-right">
       <a id="host-profile-link" class="host-profile-link active" href="/host.html" aria-label="Host preferences" title="Host preferences"><span id="host-profile-avatar" class="host-profile-avatar">?</span></a>
       <a class="host-back-link" href="/">Back to the auction</a>
@@ -101,7 +113,7 @@
           <label class="admin-option"><input id="admin-banner-enabled" type="checkbox"> Show banner to everyone</label>
           <label class="admin-option"><input id="admin-registration" type="checkbox"> Allow invited hosts to register</label>
           <label class="admin-option"><input id="admin-maintenance" type="checkbox"> Maintenance mode: block new rooms and joins; existing players can continue and reconnect</label>
-          <button class="button dark" type="submit">Save site settings</button>
+          <button class="button primary" type="submit">Save site settings</button>
           <p id="admin-settings-status" class="inline-status" role="status"></p>
         </form>
         <div>
@@ -110,7 +122,7 @@
           <form id="admin-access-form">
             <label for="admin-email">HOST EMAIL</label>
             <input id="admin-email" type="email" maxlength="254" required placeholder="host@example.com">
-            <button class="button dark" type="submit">Add or enable access</button>
+            <button class="button primary" type="submit">Add or enable access</button>
           </form>
           <p id="admin-access-status" class="inline-status" role="status"></p>
           <div id="admin-invite-result" hidden>
@@ -130,6 +142,6 @@
       <p id="admin-error" class="form-error" role="alert"></p>
     </section>
   </main>
-  <footer class="footer page-width"><span>© GOING ONCE</span><span>MADE FOR THE MOMENTS IN BETWEEN <span class="footer-star">✳</span></span><span>EST. FOR A GOOD TIME</span></footer>
+  <footer class="footer page-width"><span>© HOBBY SOCIAL</span><span>MADE FOR THE MOMENTS IN BETWEEN <span class="footer-star">✳</span></span><span>EST. FOR A GOOD TIME</span></footer>
 </body>
 </html>

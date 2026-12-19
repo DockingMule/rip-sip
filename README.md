@@ -1,4 +1,4 @@
-# Going Once
+# Hobby Social
 
 A real-time auction party game for phones and desktops. One player creates a named auction room and shares its code; the auction name remains visible while it is running. Hosts can set a display name, profile picture, and Venmo link in their preferences; the saved Venmo link is shown to the winner from the result popup. Hosts can review completed lots grouped by auction and download either one auction's data or all lots as CSV. The host prepares an item and sets the starting bid and dollar bid increment (down to $0.01); both default to $1. Players can join and see the item before the host starts the auction. The host can end it at any time. Bids must follow the increment from the starting price. The host can also enable automatic closing with a start time (30, 20, or 15 seconds) and a bid time add (10, 7, or 5 seconds); a bid tops the clock back up to the bid time add only if less time than that remains. The highest bidder wins. The app does not process or verify payments.
 
