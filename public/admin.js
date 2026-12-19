@@ -12,12 +12,12 @@
     return response.json();
   }
 
-  function showInvitation(invitation, email) {
+  function showInvitation(invitation, email, purpose = 'invitation') {
     const result = get('admin-invite-result');
     result.hidden = !invitation;
     get('admin-invite-code').value = invitation?.code || '';
     get('admin-invite-detail').textContent = invitation
-      ? `Share this code privately with ${email}. It can be used once and expires ${new Date(invitation.expiresAt).toLocaleString()}. Generating another code invalidates this one.`
+      ? `Share this ${purpose} code privately with ${email}. It can be used once and expires ${new Date(invitation.expiresAt).toLocaleString()}. Generating another code invalidates this one.`
       : '';
   }
 
@@ -51,6 +51,31 @@
         }
       });
       const actions = document.createElement('div');
+      let resetPassword = null;
+      if (user.registered) {
+        resetPassword = document.createElement('button');
+        resetPassword.type = 'button';
+        resetPassword.className = 'button auction-download';
+        resetPassword.textContent = 'Reset password';
+        resetPassword.setAttribute('aria-label', `Generate a password reset code for ${user.email}`);
+        resetPassword.addEventListener('click', async () => {
+          if (!window.confirm(`Generate a password reset code for ${user.email}? It expires in 24 hours. The account's current sessions will be signed out when the code is used.`)) return;
+          resetPassword.disabled = true;
+          try {
+            const result = await request('/api/admin/password-reset', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email: user.email })
+            });
+            showInvitation(result.reset, user.email, 'password reset');
+            get('admin-access-status').textContent = `Password reset code generated for ${user.email}.`;
+          } catch (err) {
+            get('admin-access-status').textContent = err.message;
+          } finally {
+            resetPassword.disabled = false;
+          }
+        });
+      }
       if (user.enabled && !user.registered) {
         const newCode = document.createElement('button');
         newCode.type = 'button';
@@ -73,6 +98,7 @@
         actions.append(newCode);
       }
       actions.append(button);
+      if (resetPassword) actions.append(resetPassword);
       item.append(info, actions);
       list.append(item);
     });

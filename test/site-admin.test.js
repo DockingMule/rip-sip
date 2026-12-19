@@ -171,6 +171,29 @@ test('administrator controls access, maintenance and persistent site settings', 
   assert.equal((await auth('register', 'host@example.com')).response.status, 403);
   assert.ok((await emit(stranger, 'room:join', { name: 'New guest', code: created.code })).playerId);
 
+  assert.equal((await request('/api/admin/password-reset', { method: 'POST', body: { email: 'new@example.com' } })).status, 401);
+  const resetSession = await auth('login', 'new@example.com');
+  assert.equal(resetSession.response.status, 200);
+  const resetRequest = await request('/api/admin/password-reset', { method: 'POST', cookie: admin.cookie, body: { email: 'new@example.com' } });
+  assert.equal(resetRequest.status, 200);
+  const { code: resetCode, expiresAt: resetExpiresAt } = (await resetRequest.json()).reset;
+  assert.match(resetCode, /^[\da-f]{64}$/);
+  assert.ok(resetExpiresAt > Date.now() + 23 * 60 * 60 * 1000 && resetExpiresAt <= Date.now() + 24 * 60 * 60 * 1000);
+  assert.equal((await request('/api/admin/password-reset', { method: 'POST', cookie: admin.cookie, body: { email: 'nobody@example.com' } })).status, 404);
+  const reset = (body) => request('/api/auth/reset', { method: 'POST', body: { email: 'new@example.com', ...body } });
+  const replacementPassword = 'a-replacement-password';
+  assert.equal((await reset({ resetCode: '0'.repeat(64), password: replacementPassword })).status, 403);
+  assert.equal((await reset({ resetCode, password: 'too-short' })).status, 400);
+  assert.equal((await reset({ resetCode, password: replacementPassword })).status, 200);
+  assert.equal((await reset({ resetCode, password: replacementPassword })).status, 403);
+  assert.deepEqual(await (await request('/api/auth/session', { cookie: resetSession.cookie })).json(), { user: null });
+  assert.equal((await auth('login', 'new@example.com')).response.status, 401);
+  assert.equal((await request('/api/auth/login', { method: 'POST', body: { email: 'new@example.com', password: replacementPassword } })).status, 200);
+  const expiredReset = await request('/api/admin/password-reset', { method: 'POST', cookie: admin.cookie, body: { email: 'new@example.com' } });
+  const expiredCode = (await expiredReset.json()).reset.code;
+  database.prepare('UPDATE password_resets SET expires_at = ? WHERE account_id = (SELECT id FROM accounts WHERE email = ?)').run(Date.now() - 1, 'new@example.com');
+  assert.equal((await reset({ resetCode: expiredCode, password: 'another-long-password' })).status, 403);
+
   const bootstrapPath = path.join(directory, 'bootstrap.sqlite');
   const bootstrap = spawnSync(process.execPath, ['scripts/create-host-invite.js', 'bootstrap@example.com'], {
     cwd: path.join(__dirname, '..'),

@@ -58,7 +58,7 @@
     .result-dialog .form-error { color: #b34f35; margin: 12px 0 0; }
     .host-auth input, #host-create-form input { margin-bottom: 20px; }
     .host-auth-mode { display: flex; gap: 12px; margin: 0 0 18px; }
-    .host-auth-mode button, .host-account-row button { border: 0; background: none; padding: 0; color: #69775f; font-size: 12px; font-weight: 700; text-decoration: underline; }
+    .host-auth-mode button, .host-account-row button, .host-auth-link { border: 0; background: none; padding: 0; color: #69775f; font-size: 12px; font-weight: 700; text-decoration: underline; }
     .host-auth-mode button.active { color: var(--ink); text-decoration-thickness: 2px; }
     .host-auth-note, .host-account-row { color: #858b7f; font-size: 12px; line-height: 1.5; margin: 0 0 18px; }
     .host-account-row { display: flex; justify-content: space-between; gap: 12px; }
@@ -175,8 +175,17 @@
                 <label for="auth-invite-code">INVITATION CODE</label>
                 <input id="auth-invite-code" type="password" autocomplete="off" maxlength="64">
               </div>
+              <div id="auth-invite-wrap" hidden>
+                <label for="auth-invite-code">INVITATION CODE</label>
+                <input id="auth-invite-code" type="password" autocomplete="off" maxlength="64">
+              </div>
+              <div id="auth-reset-wrap" hidden>
+                <label for="auth-reset-code">RESET CODE</label>
+                <input id="auth-reset-code" type="password" autocomplete="off" maxlength="64">
+              </div>
               <button id="auth-submit" class="button primary entry-button" type="submit">Sign in <i data-lucide="arrow-up-right"></i></button>
               <p class="form-error" id="auth-error" role="alert"></p>
+              <p class="host-auth-note"><button id="auth-forgot" class="host-auth-link" type="button">Forgot password? Use a reset code</button></p>
             </form>
           </section>
           <section id="host-account-panel" hidden>

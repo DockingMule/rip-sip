@@ -52,6 +52,11 @@ database.exec(`
     avatar_data BLOB,
     updated_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS password_resets (
+    account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS host_auctions (
     id TEXT PRIMARY KEY,
     account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -99,6 +104,7 @@ const ADD_SECONDS = [10, 7, 5];
 const SESSION_COOKIE = 'going_once_session';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const PASSWORD_RESET_TTL_MS = 24 * 60 * 60 * 1000;
 const seedInvite = database.prepare('INSERT OR IGNORE INTO host_access (email, enabled) VALUES (?, 1)');
 for (const email of (process.env.HOST_INVITE_EMAILS || '').split(/[,\n]/).map((item) => item.trim().toLowerCase()).filter(Boolean)) {
   if (!validEmail(email)) throw new Error('HOST_INVITE_EMAILS contains an invalid email address.');
@@ -120,6 +126,7 @@ const findAccountByEmail = database.prepare(`
 const getSettings = database.prepare('SELECT banner, banner_enabled, registration_open, maintenance FROM site_settings WHERE id = 1');
 const findAccess = database.prepare('SELECT enabled FROM host_access WHERE email = ?');
 const findInvitation = database.prepare('SELECT email FROM host_invitations WHERE email = ? AND token_hash = ? AND expires_at > ?');
+const findPasswordReset = database.prepare('SELECT account_id FROM password_resets WHERE account_id = ? AND token_hash = ? AND expires_at > ?');
 const findHostProfile = database.prepare('SELECT display_name, venmo_link, avatar_type FROM host_profiles WHERE account_id = ?');
 const findHostAvatar = database.prepare('SELECT avatar_type, avatar_data FROM host_profiles WHERE account_id = ?');
 const findHostLots = database.prepare(`
@@ -195,6 +202,16 @@ function setSessionCookie(response, account) {
 
 function validEmail(value) {
   return typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function issuePasswordReset(accountId) {
+  const code = crypto.randomBytes(32).toString('hex');
+  const expiresAt = Date.now() + PASSWORD_RESET_TTL_MS;
+  database.prepare(`
+    INSERT INTO password_resets (account_id, token_hash, expires_at) VALUES (?, ?, ?)
+    ON CONFLICT(account_id) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at
+  `).run(accountId, hashToken(code), expiresAt);
+  return { code, expiresAt };
 }
 
 function updateHostAccess(email, enabled) {
@@ -285,6 +302,20 @@ app.put('/api/admin/access', sameOrigin, requireHostAccount, requireAdmin, expre
   const invitation = updateHostAccess(email, enabled);
   if (!enabled) refreshRoomSessions();
   response.set('Cache-Control', 'no-store').json({ ok: true, invitation });
+});
+
+app.post('/api/admin/password-reset', sameOrigin, requireHostAccount, requireAdmin, express.json({ limit: '4kb' }), (request, response) => {
+  const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
+  if (!validEmail(email)) return response.status(400).json({ error: 'Enter a valid email address.' });
+  const account = findAccountByEmail.get(email);
+  if (!account) return response.status(404).json({ error: 'No registered account uses this email address.' });
+  const code = crypto.randomBytes(32).toString('hex');
+  const expiresAt = Date.now() + PASSWORD_RESET_TTL_MS;
+  database.prepare(`
+    INSERT INTO password_resets (account_id, token_hash, expires_at) VALUES (?, ?, ?)
+    ON CONFLICT(account_id) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at
+  `).run(account.id, hashToken(code), expiresAt);
+  response.set('Cache-Control', 'no-store').json({ ok: true, reset: { code, expiresAt } });
 });
 
 app.get('/api/host/profile', requireHostAccount, (request, response) => {
@@ -427,6 +458,34 @@ app.post('/api/auth/login', sameOrigin, express.json({ limit: '4kb' }), asyncRou
   }
   if (!findAccountByEmail.get(email)?.enabled) return response.status(401).json({ error: 'Email or password is incorrect.' });
   setSessionCookie(response, account);
+}));
+
+app.post('/api/auth/reset', sameOrigin, express.json({ limit: '4kb' }), asyncRoute(async (request, response) => {
+  const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
+  const password = request.body?.password;
+  const resetCode = typeof request.body?.resetCode === 'string' ? request.body.resetCode.trim() : '';
+  if (!validEmail(email)) return response.status(400).json({ error: 'Enter a valid email address.' });
+  if (typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password) > 1024) {
+    return response.status(400).json({ error: 'Use a password with at least 12 characters.' });
+  }
+  const account = findAccountByEmail.get(email);
+  const resetHash = /^[\da-f]{64}$/.test(resetCode) ? hashToken(resetCode) : '';
+  if (!account || !account.enabled || !findPasswordReset.get(account.id, resetHash, Date.now())) {
+    return response.status(403).json({ error: 'Enter a valid, unexpired reset code for this email.' });
+  }
+
+  const salt = crypto.randomBytes(16).toString('hex');
+  const passwordHash = (await scrypt(password, salt)).toString('hex');
+  const resetPassword = database.transaction(() => {
+    if (!findPasswordReset.get(account.id, resetHash, Date.now())) return false;
+    database.prepare('UPDATE accounts SET password_salt = ?, password_hash = ? WHERE id = ?').run(salt, passwordHash, account.id);
+    database.prepare('DELETE FROM password_resets WHERE account_id = ?').run(account.id);
+    database.prepare('DELETE FROM sessions WHERE account_id = ?').run(account.id);
+    return true;
+  });
+  if (!resetPassword()) return response.status(403).json({ error: 'Enter a valid, unexpired reset code for this email.' });
+  refreshRoomSessions();
+  response.set('Cache-Control', 'no-store').json({ ok: true });
 }));
 
 app.post('/api/auth/logout', sameOrigin, (request, response) => {
@@ -812,4 +871,4 @@ io.on('connection', (socket) => {
 
 if (require.main === module) server.listen(process.env.PORT || 3000, () => console.log(`Going Once listening on http://localhost:${process.env.PORT || 3000}`));
 
-module.exports = { app, server, io, rooms, database, updateHostAccess, validEmail };
+module.exports = { app, server, io, rooms, database, issuePasswordReset, updateHostAccess, validEmail };
